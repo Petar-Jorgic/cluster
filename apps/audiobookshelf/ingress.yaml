@@ -33,3 +33,15 @@ spec:
                 name: audiobookshelf
                 port:
                   number: 80
+    # Pangolin-Resource heisst "audio"; im LAN loest AdGuard den Namen direkt
+    # auf den Cluster auf -> ohne diese Regel 404.
+    - host: audio.pj-home-lab.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: audiobookshelf
+                port:
+                  number: 80

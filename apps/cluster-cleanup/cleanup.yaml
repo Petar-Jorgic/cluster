@@ -104,7 +104,7 @@ spec:
                   # --- Telegram notify only if something was actually removed ---
                   if [ "$((PODS + RS + TR))" -gt 0 ]; then
                     MSG="Aufgeraeumt: ${PODS} Pods (Completed/Failed), ${RS} leere ReplicaSets, ${TR} alte TaskRuns."
-                    curl -fsS -X POST "${NOTIFY_URL}/message" \
+                    curl -fsS --retry 5 --retry-connrefused --retry-delay 3 -X POST "${NOTIFY_URL}/message" \
                       -H "Content-Type: application/json" \
                       -d "{\"title\":\"Cluster Cleanup\",\"message\":\"${MSG}\",\"priority\":3}" >/dev/null 2>&1 \
                       && echo "telegram: sent" || echo "telegram: failed"

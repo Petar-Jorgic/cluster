@@ -1,4 +1,6 @@
 # Nur diese Namespaces duerfen Meldungen schicken. Neue Absender hier eintragen.
+# Achtung: ein frisch gestarteter Pod wird erst nach ein paar Sekunden
+# freigeschaltet (vorher "connection refused"), Absender sollten also wiederholen.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

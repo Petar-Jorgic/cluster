@@ -35,7 +35,6 @@ spec:
     - element.lan
     - firefly.lan
     - firefly-import.lan
-    - gotify.lan
     - grafana.lan
     - headlamp.lan
     - homarr.lan

@@ -17,22 +17,41 @@ data:
     rc=$?
     tail -n 50 /tmp/log
     find /app/downloads -name '*.mkv' -newer /tmp/start | sed 's#.*/##' | sort > /tmp/new
-    python3 - <<'PY'
-    import json, os, re, urllib.request
+    # Der Exit-Code kommt aus dem Python-Teil: Folgen ohne deutsche Synchro
+    # sind kein Fehler (sie kommen, sobald die Synchro erscheint), alle
+    # anderen Fehlschlaege schon.
+    RC=$rc python3 - <<'PY'
+    import json, os, re, sys, urllib.request
     new = [l for l in open("/tmp/new").read().splitlines() if l]
     log = open("/tmp/log", errors="ignore").read()
-    nodub = len(re.findall(r"German Dub' with provider '[^']+' is not available", log))
-    failed = len(re.findall(r"Download failed for all providers", log)) - nodub
+    # Zusammenfassung von aniworld: eine Zeile "  SxxEyy: <Grund>" pro Folge.
+    fails = re.findall(r"^  (S\d+E\d+): (.*)$", log, re.M)
+    nodub = [e for e, why in fails if "is not available" in why]
+    other = [f"{e}: {why}" for e, why in fails if "is not available" not in why]
     title = f"Aniworld: {len(new)} neue Folge(n)"
     lines = new[:25] + ([f"... und {len(new)-25} weitere"] if len(new) > 25 else [])
     msg = "\n".join(lines) if lines else "Keine neuen Folgen."
-    msg += f"\n\nNoch ohne deutsche Synchro: {nodub}"
-    if failed > 0:
-        msg += f"\nFehlgeschlagen (Anbieter-Problem): {failed}"
+    msg += f"\n\nNoch ohne deutsche Synchro: {len(nodub)}"
+    if other:
+        msg += f"\nFehlgeschlagen (Anbieter-Problem): {len(other)}\n" + "\n".join(other[:10])
+    rc = int(os.environ["RC"])
+    if other:
+        exit_code = 1
+    elif rc != 0 and not fails:
+        exit_code = rc  # aniworld ist abgebrochen, ohne Folgen aufzulisten
+        msg += f"\naniworld endete mit Code {rc} ohne Zusammenfassung, siehe Job-Log."
+    else:
+        exit_code = 0
+    print(f"Ohne deutsche Synchro: {len(nodub)}, andere Fehler: {len(other)}, aniworld-Code {rc}")
+    for o in other:
+        print("FEHLER", o)
     req = urllib.request.Request(
         os.environ["GOTIFY_URL"] + "/message",
-        data=json.dumps({"title": title, "message": msg, "priority": 5}).encode(),
+        data=json.dumps({"title": title, "message": msg, "priority": 8 if exit_code else 5}).encode(),
         headers={"Content-Type": "application/json", "X-Gotify-Key": os.environ["GOTIFY_TOKEN"]})
-    print("gotify:", urllib.request.urlopen(req, timeout=15).status, title)
+    try:
+        print("gotify:", urllib.request.urlopen(req, timeout=15).status, title)
+    except OSError as e:
+        print("gotify fehlgeschlagen:", e)
+    sys.exit(exit_code)
     PY
-    exit $rc

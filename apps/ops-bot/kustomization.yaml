@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ops-bot
+
+resources:
+  - rbac.yaml
+  - deployment.yaml
+  # Beide SealedSecrets erzeugt seal-secrets.sh, siehe README.md.
+  - secrets-sealedsecret.yaml
+  - arr-keys-sealedsecret.yaml
+
+# Der Hash-Suffix sorgt dafuer, dass jede Code-Aenderung einen Rollout ausloest.
+configMapGenerator:
+  - name: ops-bot-code
+    files:
+      - bot.py
+      - requirements.txt

@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops-bot
+  labels:
+    app: ops-bot
+spec:
+  replicas: 1  # nie mehr als 1: zwei Instanzen wuerden sich beim Telegram-Polling stoeren
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ops-bot
+  template:
+    metadata:
+      labels:
+        app: ops-bot
+    spec:
+      serviceAccountName: ops-bot
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      # python:slim ist multi-arch, der Pod darf also auf jedem Node laufen.
+      initContainers:
+        - name: deps
+          image: python:3.13-slim
+          command: [pip, install, --no-cache-dir, --disable-pip-version-check,
+                    --target, /deps, -r, /app/requirements.txt]
+          env:
+            - name: HOME
+              value: /tmp
+          volumeMounts:
+            - { name: code, mountPath: /app }
+            - { name: deps, mountPath: /deps }
+            - { name: tmp, mountPath: /tmp }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+      containers:
+        - name: bot
+          image: python:3.13-slim
+          command: [python, -u, /app/bot.py]
+          env:
+            - name: PYTHONPATH
+              value: /deps
+            - name: HOME
+              value: /tmp
+            - name: TZ
+              value: Europe/Berlin
+            - name: MODEL
+              value: claude-opus-5-5
+            - name: EFFORT
+              value: high
+          envFrom:
+            - secretRef:
+                name: ops-bot-secrets      # TELEGRAM_BOT_TOKEN, ANTHROPIC_API_KEY, ALLOWED_USER_IDS
+            - secretRef:
+                name: ops-bot-arr-keys     # SONARR_API_KEY, RADARR_API_KEY, PROWLARR_API_KEY
+                optional: true
+          volumeMounts:
+            - { name: code, mountPath: /app }
+            - { name: deps, mountPath: /deps }
+            - { name: tmp, mountPath: /tmp }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 20m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+      volumes:
+        - name: code
+          configMap:
+            name: ops-bot-code
+        - name: deps
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

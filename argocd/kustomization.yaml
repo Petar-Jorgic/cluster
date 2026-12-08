@@ -47,3 +47,4 @@ resources:
   - bookshelf.yaml
   - tracearr.yaml
   - renovate.yaml
+  - ops-bot.yaml

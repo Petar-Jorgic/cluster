@@ -9,7 +9,7 @@ alertmanager:
         memory: 128Mi
   config:
     route:
-      receiver: gotify
+      receiver: telegram
       group_by: [alertname, namespace]
       group_wait: 30s
       group_interval: 5m
@@ -24,10 +24,10 @@ alertmanager:
             - severity = "info"
     receivers:
       - name: "null"
-      - name: gotify
+      - name: telegram
         webhook_configs:
-          - url: http://alertmanager-gotify-bridge.monitoring.svc:8080/gotify_webhook
-            # Bridge zeigt Entwarnungen identisch zum Alarm an -> nur echte Alarme schicken
+          # apps/telegram-notify leitet an Telegram weiter
+          - url: http://telegram-notify.telegram-notify.svc:8080/alertmanager
             send_resolved: false
 
 # k3s hat diese Komponenten nicht als separate Pods

@@ -30,7 +30,6 @@ resources:
   - speedtest-tracker.yaml
   - recyclarr.yaml
   - trailarr.yaml
-  - alertmanager-gotify.yaml
   - cluster-cleanup.yaml
   - open-webui.yaml
   - metube.yaml
@@ -48,3 +47,4 @@ resources:
   - tracearr.yaml
   - renovate.yaml
   - ops-bot.yaml
+  - telegram-notify.yaml

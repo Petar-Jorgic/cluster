@@ -1,0 +1,66 @@
+# Nimmt Meldungen aus dem Cluster an und schickt sie per Telegram weiter.
+# Benutzt denselben Telegram-Bot wie der ops-bot: Meldungen landen im selben
+# Chat, und eine Antwort darauf geht als Frage an den ops-bot.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telegram-notify
+  labels:
+    app: telegram-notify
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: telegram-notify
+  template:
+    metadata:
+      labels:
+        app: telegram-notify
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: relay
+          image: python:3.13-slim
+          command: [python, -u, /app/relay.py]
+          envFrom:
+            - secretRef:
+                name: telegram-notify   # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 30
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 60
+          volumeMounts:
+            - { name: code, mountPath: /app }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 5m, memory: 24Mi }
+            limits: { cpu: 200m, memory: 64Mi }
+      volumes:
+        - name: code
+          configMap:
+            name: telegram-notify-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: telegram-notify
+spec:
+  selector:
+    app: telegram-notify
+  ports:
+    - port: 8080
+      targetPort: 8080

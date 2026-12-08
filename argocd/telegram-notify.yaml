@@ -1,17 +1,17 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: alertmanager-gotify
+  name: telegram-notify
   namespace: argocd
 spec:
   project: default
   source:
     repoURL: https://github.com/Petar-Jorgic/cluster.git
     targetRevision: HEAD
-    path: apps/alertmanager-gotify
+    path: apps/telegram-notify
   destination:
     server: https://kubernetes.default.svc
-    namespace: monitoring
+    namespace: telegram-notify
   syncPolicy:
     automated:
       prune: true

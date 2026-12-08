@@ -81,7 +81,7 @@ Platz zu schaffen, und beachte Hardlinks.
 Weiterleitungen. Auf die NAS hast du keinen Zugriff.
 - Import-Fehler in Sonarr/Radarr sind oft Fake-Releases (.exe, .lnk, .zipx statt \
 Videodateien). Pruefe erst die Dateien in der Queue, bevor du auf Rechteprobleme tippst.
-- Monitoring: kube-prometheus-stack in monitoring, Alerts gehen per Gotify raus.
+- Monitoring: kube-prometheus-stack in monitoring, Alerts und Job-Meldungen gehen ueber apps/telegram-notify in diesen Telegram-Chat.
 - Von aussen erreichbar ist der Homelab ueber einen Pangolin-VPS und NetBird, nicht \
 ueber Port-Forwarding.
 
@@ -729,7 +729,12 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         conv.last_used = time.time()
         if note:
             await update.effective_message.reply_text(note)
-        conv.messages.append({"role": "user", "content": [{"type": "text", "text": update.effective_message.text}]})
+        text = update.effective_message.text
+        quoted = update.effective_message.reply_to_message
+        if quoted and quoted.text:
+            # Antwort auf eine Meldung von telegram-notify: die Meldung mitschicken
+            text = f"Bezug auf diese Meldung:\n<<<\n{quoted.text}\n>>>\n\n{text}"
+        conv.messages.append({"role": "user", "content": [{"type": "text", "text": text}]})
         status = await update.effective_message.reply_text("🔎 schaue nach …")
         stop = asyncio.Event()
         typing = asyncio.create_task(keep_typing(update.effective_chat, stop))

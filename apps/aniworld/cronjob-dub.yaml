@@ -39,11 +39,8 @@ spec:
                   value: VOE
                 - name: ANIWORLD_PROVIDER_FALLBACK_ORDER
                   value: VOE,Vidmoly,Vidoza,Doodstream
-                - name: GOTIFY_URL
-                  value: http://gotify.gotify.svc:80
-                - name: GOTIFY_TOKEN
-                  valueFrom:
-                    secretKeyRef: {name: aniworld-gotify, key: GOTIFY_TOKEN}
+                - name: NOTIFY_URL
+                  value: http://telegram-notify.telegram-notify.svc:8080
               command: ["sh", "/scripts/run.sh"]
               volumeMounts:
                 - name: script

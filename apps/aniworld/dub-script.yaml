@@ -6,7 +6,7 @@ metadata:
 data:
   run.sh: |
     #!/bin/sh
-    # Laedt alle German-Dub-Folgen von $SERIES und meldet das Ergebnis an Gotify.
+    # Laedt alle German-Dub-Folgen von $SERIES und meldet das Ergebnis per Telegram.
     pip install -q --upgrade aniworld 2>/dev/null
     touch /tmp/start
     # Kein --provider: aniworld nimmt ANIWORLD_PROVIDER und arbeitet bei
@@ -46,12 +46,12 @@ data:
     for o in other:
         print("FEHLER", o)
     req = urllib.request.Request(
-        os.environ["GOTIFY_URL"] + "/message",
+        os.environ["NOTIFY_URL"] + "/message",
         data=json.dumps({"title": title, "message": msg, "priority": 8 if exit_code else 5}).encode(),
-        headers={"Content-Type": "application/json", "X-Gotify-Key": os.environ["GOTIFY_TOKEN"]})
+        headers={"Content-Type": "application/json"})
     try:
-        print("gotify:", urllib.request.urlopen(req, timeout=15).status, title)
+        print("telegram:", urllib.request.urlopen(req, timeout=15).status, title)
     except OSError as e:
-        print("gotify fehlgeschlagen:", e)
+        print("telegram fehlgeschlagen:", e)
     sys.exit(exit_code)
     PY

@@ -105,13 +105,13 @@ Soll ein Kundenrepo auch ohne Nachfrage PRs bekommen, das Repo in
 `configmap.yaml` in die `matchRepositories`-Liste der zweiten `packageRule`
 aufnehmen.
 
-## Gotify
+## Benachrichtigungen
 
 Absichtlich nicht eingebaut. Dafuer muesste das Container-Command um einen
 Shell-Wrapper erweitert werden, und ein Fehler darin laesst den ganzen Lauf
 scheitern -- fuer einen Job, der sowieso ueber GitHub-Issues benachrichtigt,
 ein schlechter Tausch. Fehlgeschlagene Jobs sieht man ueber die bestehende
-Monitoring-/alertmanager-gotify-Kette.
+Monitoring-Kette (Alertmanager -> telegram-notify -> Telegram).
 
 ## Updates des Bots selbst
 

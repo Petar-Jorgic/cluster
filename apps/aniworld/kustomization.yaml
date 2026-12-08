@@ -3,7 +3,6 @@ kind: Kustomization
 namespace: aniworld
 resources:
   - dub-script.yaml
-  - gotify-sealedsecret.yaml
   - cronjob-dub.yaml
   - oidc-sealedsecret.yaml
   - nfs.yaml

@@ -1,0 +1,19 @@
+# Nur diese Namespaces duerfen Meldungen schicken. Neue Absender hier eintragen.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: telegram-notify-senders
+spec:
+  podSelector:
+    matchLabels:
+      app: telegram-notify
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [aniworld, cluster-cleanup, monitoring]
+      ports:
+        - port: 8080

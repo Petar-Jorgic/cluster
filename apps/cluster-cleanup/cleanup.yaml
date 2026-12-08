@@ -55,13 +55,8 @@ spec:
             - name: cleanup
               image: alpine/k8s:1.34.1
               env:
-                - name: GOTIFY_URL
-                  value: "http://gotify.gotify.svc:80"
-                - name: GOTIFY_TOKEN
-                  valueFrom:
-                    secretKeyRef:
-                      name: cluster-cleanup-gotify
-                      key: GOTIFY_TOKEN
+                - name: NOTIFY_URL
+                  value: "http://telegram-notify.telegram-notify.svc:8080"
               command:
                 - /bin/sh
                 - -c
@@ -106,13 +101,13 @@ spec:
 
                   echo "cleanup: pods=$PODS rs=$RS taskruns=$TR"
 
-                  # --- Gotify notify only if something was actually removed ---
+                  # --- Telegram notify only if something was actually removed ---
                   if [ "$((PODS + RS + TR))" -gt 0 ]; then
                     MSG="Aufgeraeumt: ${PODS} Pods (Completed/Failed), ${RS} leere ReplicaSets, ${TR} alte TaskRuns."
-                    curl -fsS -X POST "${GOTIFY_URL}/message?token=${GOTIFY_TOKEN}" \
+                    curl -fsS -X POST "${NOTIFY_URL}/message" \
                       -H "Content-Type: application/json" \
                       -d "{\"title\":\"Cluster Cleanup\",\"message\":\"${MSG}\",\"priority\":3}" >/dev/null 2>&1 \
-                      && echo "gotify: sent" || echo "gotify: failed"
+                      && echo "telegram: sent" || echo "telegram: failed"
                   else
                     echo "nothing deleted, no notification"
                   fi

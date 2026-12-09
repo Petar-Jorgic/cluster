@@ -56,9 +56,14 @@ def from_alertmanager(data: dict) -> tuple[str, bool]:
         resolved = a.get("status") == "resolved"
         sev = lab.get("severity", "")
         icon = "✅" if resolved else "🔴" if sev == "critical" else "🟠"
-        # "job" ist bei Prometheus der Scrape-Job, nicht der Kubernetes-Job
-        obj = next((lab[k] for k in ("pod", "job_name", "cronjob", "deployment", "statefulset",
-                                     "daemonset", "persistentvolumeclaim", "node") if lab.get(k)), "")
+        # "job" ist bei Prometheus der Scrape-Job, nicht der Kubernetes-Job. Bei
+        # Alarmen aus kube-state-metrics ohne eigenes pod-Label steht in "pod" der
+        # kube-state-metrics-Pod selbst; der ist dann nicht gemeint.
+        keys = ["job_name", "cronjob", "deployment", "statefulset", "daemonset",
+                "persistentvolumeclaim", "pod", "node"]
+        if lab.get("container") == "kube-state-metrics":
+            keys.remove("pod")
+        obj = next((lab[k] for k in keys if lab.get(k)), "")
         where = " / ".join(x for x in (lab.get("namespace"), obj) if x)
         head = f"{icon} {lab.get('alertname', 'Alarm')}" + (f" [{sev}]" if sev else "")
         if resolved:

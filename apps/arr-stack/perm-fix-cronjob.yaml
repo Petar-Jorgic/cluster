@@ -26,8 +26,15 @@ spec:
                 - sh
                 - -c
                 - |
-                  find /downloads -type f ! -perm -u+r -exec chmod 664 {} +
-                  find /downloads -type d ! -perm -u+rx -exec chmod 775 {} +
+                  # Fehlt der Mount, ist das ein echter Fehler.
+                  [ -d /downloads ] || { echo "/downloads fehlt"; exit 1; }
+                  # find endet mit Code 1, wenn qBittorrent waehrend des Laufs
+                  # Dateien verschiebt oder loescht. Das ist harmlos, der
+                  # naechste Lauf in 5 Minuten erwischt den Rest.
+                  find /downloads -type f ! -perm -u+r -exec chmod 664 {} + \
+                    || echo "find (Dateien): Code $? - vermutlich Dateien waehrend des Laufs verschwunden"
+                  find /downloads -type d ! -perm -u+rx -exec chmod 775 {} + \
+                    || echo "find (Ordner): Code $? - vermutlich Ordner waehrend des Laufs verschwunden"
               volumeMounts:
                 - name: nas
                   mountPath: /downloads
